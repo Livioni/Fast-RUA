@@ -163,6 +163,10 @@ header {
   font-size: 13px;
   color: #56647a;
 }
+.local a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
 .local i,
 .dot,
 .badge::before {

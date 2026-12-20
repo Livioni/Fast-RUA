@@ -1,4 +1,4 @@
-import { $, icon, clock, media } from './common.js'
+import { $, icon, clock, media, videoUrl, dataset } from './common.js'
 import { timeline } from './timeline.js'
 
 // Use the media clock exclusively while video is available. Some harnesses
@@ -12,14 +12,33 @@ export function player(ep, initial, onTick) {
     tailStart,
     tailTime,
     unavailable = !ep.video,
+    loading = !!dataset && ep.video,
     shownFrame
   const speed = () => Number($('speed').value)
-  const videoEnd = () => (unavailable ? 0 : Number.isFinite(video.duration) ? video.duration : ep.videoSeconds)
+  function videoEnd() {
+    if (unavailable) return 0
+    return Number.isFinite(video.duration) ? video.duration : ep.availableSeconds ?? ep.videoSeconds
+  }
   let update = timeline(ep, seek)
   $('shortRecording').hidden = true
   $('snapshot').hidden = true
+  const cameras = ['over_shoulder', 'wrist']
+  const initialViews = cameras.map((camera) => ep.observations.find((p) => p.turn === 0 && p.camera === camera))
+  function snapshot(pair) {
+    if (shownFrame !== pair[0]) {
+      shownFrame = pair[0]
+      pair.forEach((f, i) => ($('snapshot').children[i].src = media(ep, f.file)))
+    }
+    $('snapshot').hidden = false
+  }
   function fallback() {
     const notice = $('videoNotice')
+    if (loading && t === 0 && initialViews.every(Boolean)) {
+      snapshot(initialViews)
+      notice.hidden = false
+      notice.textContent = '正在加载视频 · 初始观测'
+      return
+    }
     const missing = ep.video && (unavailable || t > videoEnd() + 0.04)
     notice.hidden = !missing
     if (!missing) {
@@ -28,25 +47,24 @@ export function player(ep, initial, onTick) {
       return
     }
     const recent = ep.frames.filter((f) => f.time != null && f.time <= t && f.time > videoEnd()).at(-1)
-    const pair = ['over_shoulder', 'wrist'].map((view) =>
+    const pair = cameras.map((view) =>
       ep.frames.find((f) => f.turn === recent?.turn && f.camera === view),
     )
     if (recent && pair.every(Boolean)) {
-      if (recent !== shownFrame) {
-        shownFrame = recent
-        pair.forEach((f, i) => ($('snapshot').children[i].src = media(ep, f.file)))
-      }
-      $('snapshot').hidden = false
+      snapshot(pair)
       notice.textContent = '日志回放 · 相机快照 ' + clock(recent.time)
+    } else if (unavailable && initialViews.every(Boolean)) {
+      snapshot(initialViews)
+      notice.textContent = '视频加载失败 · 初始观测'
     } else {
       $('snapshot').hidden = true
       shownFrame = undefined
-      notice.textContent = unavailable ? '视频无法解码 · 日志回放' : '录像已结束 · 后续日志'
+      notice.textContent = unavailable ? '视频加载失败 · 日志回放' : '录像已结束 · 后续日志'
     }
   }
   $('stage').hidden = !ep.video
   $('noVideo').hidden = ep.video
-  $('noVideo').innerHTML = icon('terminal') + '<strong>未录制视频</strong>仅有启动记录，可在下方查看原始日志。'
+  $('noVideo').innerHTML = icon('terminal') + '<strong>未录制视频</strong>仅有启动记录，可在下方查看完整日志。'
   $('timeline').hidden = !timed
   document.querySelector('.controls').hidden = !timed
   $('total').textContent = clock(ep.duration)
@@ -136,7 +154,12 @@ export function player(ep, initial, onTick) {
   }
   $('expand').onclick = () =>
     document.fullscreenElement ? document.exitFullscreen() : $('player').requestFullscreen()
+  video.onloadeddata = () => {
+    loading = false
+    fallback()
+  }
   video.onerror = () => {
+    loading = false
     unavailable = true
     if (playing) run()
     render()
@@ -155,14 +178,14 @@ export function player(ep, initial, onTick) {
     if (ep.videoSeconds - video.duration > 0.2) {
       $('shortRecording').hidden = false
       $('shortRecording').textContent =
-        '视频可用至 ' + clock(video.duration) + '，后续按日志与相机快照回放。文件更新后请刷新。'
+        '视频可用至 ' + clock(video.duration) + '，后续按日志与相机快照回放。' + (dataset ? '' : '文件更新后请刷新。')
     }
     if (!playing) {
       video.currentTime = Math.min(t, video.duration)
       fallback()
     }
   }
-  if (ep.video) video.src = media(ep, 'rollout.mp4') + '?bytes=' + ep.videoBytes
+  if (ep.video) video.src = videoUrl(ep)
   setPlaying(false)
   seek(initial)
   return {
@@ -170,7 +193,7 @@ export function player(ep, initial, onTick) {
     skip: (delta) => seek(t + delta),
     destroy() {
       setPlaying(false)
-      video.onerror = video.onloadedmetadata = null
+      video.onerror = video.onloadedmetadata = video.onloadeddata = null
       video.removeAttribute('src')
       video.load()
     },

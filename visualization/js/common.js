@@ -16,7 +16,15 @@ export const fmt = (number, digits = 2) => (Number.isFinite(number) ? number.toF
 export const pad = (n) => String(n).padStart(2, '0')
 export const clock = (s) => pad(Math.floor(s / 60)) + ':' + pad(Math.floor(s % 60))
 export const when = (ep) => ep.time.replace(/(..)(..)(..)/, '$1:$2:$3')
-export const media = (ep, path) => '/media/' + encodeURIComponent(ep.id) + '/' + path
+export const dataset = document.documentElement.dataset.hfDataset
+export const catalogUrl = dataset ? './data/episodes.json' : './api/episodes'
+export const episodeUrl = (id) =>
+  dataset ? './data/' + encodeURIComponent(id) + '.json' : './api/episodes/' + encodeURIComponent(id)
+export const media = (ep, path) => './media/' + encodeURIComponent(ep.id) + '/' + path
+export const videoUrl = (ep) =>
+  dataset
+    ? 'https://huggingface.co/datasets/' + dataset + '/resolve/main/' + encodeURIComponent(ep.id) + '/rollout.mp4'
+    : media(ep, 'rollout.mp4') + '?bytes=' + ep.videoBytes
 export const time = (e) => e?.video_s ?? 0
 export const at = (t, html, cls = '') =>
   `<button class="seek ${cls}" data-seek="${t}" title="定位到 ${fmt(t, 3)} 秒">${html}</button>`

@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#f5f7fb" />
     <link rel="icon" href="data:," />
     <title>Fast-RUA · 实机回放</title>
-    <link rel="stylesheet" href="/styles/app.css" />
+    <link rel="stylesheet" href="./styles/app.css" />
     <script defer src="vendor/echarts.min.js"></script>
     <script type="module" src="js/app.js"></script>
   </head>
@@ -18,7 +18,7 @@
           <path fill="#fff" d="M12 7h19l-3 6H9zm-4 9h17l-3 6H5zm1 9h9l-2.5 5H6.4z" />
         </svg>
         <b class="brand">Fast-RUA</b><span class="divider"></span><strong>实机回放</strong> <span class="space"></span
-        ><span class="local"><i></i>本地运行</span>
+        ><span class="local"><i></i><span id="hosting">本地运行</span></span>
         <button id="shortcuts" title="键盘快捷键"><i data-icon="keyboard"></i><span>快捷键</span></button>
         <button id="browse" class="primary"><i data-icon="grid"></i>回放库 <b id="count"></b></button>
       </div>

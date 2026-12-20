@@ -1,4 +1,4 @@
-import { $, at, esc, fmt, icon, media, pad, raw, time, clock } from './common.js'
+import { $, at, esc, fmt, icon, media, pad, raw, time, clock, dataset } from './common.js'
 
 function python(code) {
   return String(code)
@@ -249,7 +249,7 @@ export function historyView(ep) {
 // The selected JSON record expands separately so its height never shifts rows.
 export function logView(ep) {
   $('logs').innerHTML = `<div class="row">
-    <select id="source" aria-label="日志文件"></select><input type="search" id="searchLogs" placeholder="搜索原始日志" aria-label="搜索原始日志">
+    <select id="source" aria-label="日志文件"></select><input type="search" id="searchLogs" placeholder="${dataset ? '搜索脱敏日志' : '搜索原始日志'}" aria-label="搜索日志">
     <span id="hits"></span></div>
     <div id="logList"><div id="logRows"></div></div><div id="item"></div>`
   const sources = {

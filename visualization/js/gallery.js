@@ -68,7 +68,7 @@ export function gallery(episodes, open) {
           (ep) =>
             `<button class="record" data-id="${esc(ep.id)}" aria-pressed="${ep === current}">
         <div class="thumb">${ep.poster ? `<img loading="lazy" alt="" src="${esc(media(ep, 'pictures/' + ep.poster))}">` : icon('terminal')}
-          <small>${ep.video ? clock(ep.videoSeconds) : '仅日志'}</small></div>
+          <small>${ep.video ? clock(ep.availableSeconds ?? ep.videoSeconds) : '仅日志'}</small></div>
         <div class="recordinfo"><div class="row"><strong>${esc(ep.name)}</strong>${badge(ep)}</div>
           <div class="brief">${esc(ep.instruction)}</div>
           <small>${esc(ep.task)} · ${when(ep)} · ${ep.turns} 轮</small></div>

@@ -1,4 +1,6 @@
-// Optional integration test. Run against the local server with real recordings.
+// Pass a static site URL (including its trailing slash) or use the local replay API.
+const baseURL = process.argv[2] || 'http://127.0.0.1:8080/'
+const published = !!process.argv[2]
 const { chromium } = require('playwright')
 const assert = require('node:assert/strict')
 
@@ -8,7 +10,7 @@ async function verify(page) {
     assert(response.ok(), path)
     return response.json()
   }
-  const episodes = await get('/api/episodes')
+  const episodes = await get(published ? './data/episodes.json' : './api/episodes')
   assert(episodes.length, 'Expected logs/ to contain at least one episode')
   let turns = 0,
     videos = 0,
@@ -17,17 +19,38 @@ async function verify(page) {
     cot = 0,
     obs = 0
   for (const ep of episodes) {
-    await page.goto('/?ep=' + encodeURIComponent(ep.id))
+    const id = encodeURIComponent(ep.id)
+    const detail = page.waitForResponse(new URL(published ? './data/' + id + '.json' : './api/episodes/' + id, baseURL).href)
+    await page.goto('./?ep=' + id, { waitUntil: 'domcontentloaded' })
     await page.waitForSelector('#workspace')
     assert.equal(await page.locator('#name').textContent(), ep.name)
-    const data = await get('/api/episodes/' + encodeURIComponent(ep.id))
+    const data = await (await detail).json()
+    assert.equal(data.id, ep.id)
+    assert.equal(await page.locator('#source option').count(), 9)
     if (ep.video) {
-      await page.waitForFunction(() => document.querySelector('video').readyState >= 2)
+      await page.waitForFunction(() => {
+        const video = document.querySelector('video')
+        if (video.error) throw Error(video.error.message)
+        return video.readyState >= 2
+      })
+      if (published) {
+        const src = await page.locator('video').getAttribute('src')
+        assert(src.startsWith('https://huggingface.co/datasets/') && src.endsWith('/' + id + '/rollout.mp4'))
+      }
       if (ep.duration > 0) await page.click('#play')
       await page.waitForFunction(() => document.querySelector('video').currentTime > 0.08)
       await page.click('#play')
       videos++
-      let duration = await page.locator('video').evaluate((v) => v.duration)
+      const duration = await page.locator('video').evaluate((v) => v.duration)
+      if (published) assert(Math.abs(ep.availableSeconds - duration) < 0.15, ep.id)
+      await page.locator('#scrub').evaluate((slider, t) => {
+        slider.value = t
+        slider.dispatchEvent(new Event('input'))
+      }, duration / 2)
+      await page.waitForFunction(() => {
+        const v = document.querySelector('video')
+        return !v.seeking && v.readyState >= 2 && Math.abs(v.currentTime - v.duration / 2) < 0.2
+      })
       if (Math.abs(ep.videoSeconds - duration) > 0.1)
         console.log(ep.name, 'available', duration, 'expected', ep.videoSeconds)
     } else {
@@ -70,7 +93,7 @@ async function verify(page) {
 async function main() {
   const browser = await chromium.launch({ channel: 'chrome' })
   try {
-    const page = await browser.newPage({ baseURL: 'http://127.0.0.1:8080' })
+    const page = await browser.newPage({ baseURL })
     const errors = []
     page.on('pageerror', (e) => errors.push(e.message))
     await verify(page)

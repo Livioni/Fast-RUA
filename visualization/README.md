@@ -45,3 +45,40 @@ node visualization/tests/browser.cjs
 ```
 
 本地依赖位于 `vendor/`，包括 [Three.js 0.164.1](https://www.npmjs.com/package/three/v/0.164.1) 与 [Apache ECharts 5.6.0](https://www.npmjs.com/package/echarts/v/5.6.0)。各自的许可证与声明一并保留。
+
+## 发布到 GitHub Pages
+
+[在线回放](https://livioni.github.io/Fast-RUA/) · [Hugging Face 视频库](https://huggingface.co/datasets/HarrisonPENG/Fast-RUA-replays) · [页面源码](https://github.com/Livioni/Fast-RUA/tree/visualization/visualization)
+
+个人 Fork `Livioni/Fast-RUA` 的 `visualization` 分支维护源码，`gh-pages` 分支根目录发布静态站点。官网和上游仓库独立运行。公开版通过相对路径读取 `data/episodes.json` 和各条记录的详情 JSON，按需加载观测图。视频从 Hugging Face 对应目录的 `rollout.mp4` 播放。站点无需 Python 服务或访问令牌。
+
+### 新增回放
+
+在源码分支将新的录制目录放到 `logs/`，保留仍需展示的既有目录。安装 FFmpeg（含 ffprobe），从仓库根目录导出到新目录。
+
+```sh
+build=$(mktemp -d)/replays
+python3 visualization/export.py "$build"
+echo "$build"
+```
+
+- `site/` 只包含前端、许可文件、脱敏后的 JSON 和展示所需的 JPEG 图片。保留九类日志视图及事件顺序。自动遮盖常见凭据、服务地址、设备序列号及绝对路径。发布前请人工检查新增日志、观测图和视频中是否仍有隐私信息。
+- `dataset/` 保存按录制 ID 分组的 H.264 视频。导出器只取完整分片，重新封装以支持快速起播，不重新编码或修改原录像。可播放时长短于日志时，播放器会切换为相机快照和日志。首批数据中 `multistep2` 的视频可播放至 132 秒，记录延续至 174 秒。
+- 通过 `python3 -m http.server 8081 --bind 127.0.0.1 --directory "$build/site"` 可在本机预览。静态预览也使用远程视频，因此新增视频需要先上传。
+
+### 更新线上版本
+
+在本机使用 `hf auth login` 和 `gh auth login` 登录有写入权限的账号。审核完导出内容后，在同一个终端依次运行以下命令。
+
+```sh
+hf upload HarrisonPENG/Fast-RUA-replays "$build/dataset" . --repo-type dataset --include '*/rollout.mp4'
+sh visualization/publish.sh "$build/site"
+```
+
+发布脚本只更新个人 Fork 的 `gh-pages` 分支，使用普通推送保留历史。每次发布会用本次导出替换网站内容，未包含的旧回放会从页面移除。Hugging Face 上传命令保留未覆盖的已有文件。修改源码后另行提交到个人 Fork 的 `visualization` 分支。不要把 `logs/` 或导出的 MP4 提交到 GitHub。
+
+GitHub Pages 构建完成后，使用带结尾斜杠的站点 URL 验证所有记录、日志、视频起播、进度跳转和逐轮交互。
+
+```sh
+node visualization/tests/browser.cjs https://livioni.github.io/Fast-RUA/
+```

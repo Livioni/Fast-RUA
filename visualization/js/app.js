@@ -1,4 +1,4 @@
-import { $, badge, esc, when, at, time } from './common.js'
+import { $, badge, esc, when, at, time, dataset, catalogUrl, episodeUrl } from './common.js'
 import { gallery } from './gallery.js'
 import { player } from './player.js'
 import { structure } from './timeline.js'
@@ -72,7 +72,7 @@ async function open(info, initial) {
   motion?.destroy()
   motion = null
   try {
-    const ep = structure(await json('/api/episodes/' + encodeURIComponent(info.id), request.signal))
+    const ep = structure(await json(episodeUrl(info.id), request.signal))
     $('name').textContent = ep.name
     $('date').textContent = ep.date.replace(/(....)(..)(..)/, '$1.$2.$3') + '  ' + when(ep)
     $('status').innerHTML = badge(ep)
@@ -100,7 +100,15 @@ async function open(info, initial) {
   }
 }
 try {
-  const episodes = await json('/api/episodes')
+  if (dataset) {
+    const link = document.createElement('a')
+    link.href = 'https://huggingface.co/datasets/' + dataset
+    link.textContent = 'Hugging Face 视频库'
+    link.target = '_blank'
+    link.rel = 'noopener noreferrer'
+    $('hosting').replaceChildren(link)
+  }
+  const episodes = await json(catalogUrl)
   if (episodes.length) gallery(episodes, open)
   else message('logs/ 下暂无记录，请放入回放目录并刷新。')
 } catch (err) {
