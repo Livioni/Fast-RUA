@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="zh-CN" data-hf-dataset="HarrisonPENG/Fast-RUA-replays">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#f5f7fb" />
+    <link rel="icon" href="data:," />
+    <title>Fast-RUA · 实机回放</title>
+    <link rel="stylesheet" href="./styles/app.css" />
+    <script defer src="vendor/echarts.min.js"></script>
+    <script type="module" src="js/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap head">
+        <svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true">
+          <rect width="36" height="36" rx="10" fill="#325cf1" />
+          <path fill="#fff" d="M12 7h19l-3 6H9zm-4 9h17l-3 6H5zm1 9h9l-2.5 5H6.4z" />
+        </svg>
+        <b class="brand">Fast-RUA</b><span class="divider"></span><strong>实机回放</strong> <span class="space"></span
+        ><span class="local"><i></i><span id="hosting">本地运行</span></span>
+        <button id="shortcuts" title="键盘快捷键"><i data-icon="keyboard"></i><span>快捷键</span></button>
+        <button id="browse" class="primary"><i data-icon="grid"></i>回放库 <b id="count"></b></button>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="taskbar">
+        <div id="quick" class="tags"></div>
+        <button id="filter"><i data-icon="filter"></i>筛选<span id="filterCount"></span></button>
+      </div>
+      <div id="message">正在加载回放…</div>
+      <div id="workspace" hidden>
+        <section class="intro">
+          <div>
+            <div class="row">
+              <h1 id="name"></h1>
+              <span id="status"></span><span class="muted mono" id="date"></span>
+            </div>
+            <div id="instruction"></div>
+          </div>
+          <div class="row switch">
+            <button id="prevEp" title="上一条回放" aria-label="上一条回放"><i data-icon="left"></i></button>
+            <button id="choose" title="切换回放"></button>
+            <button id="nextEp" title="下一条回放" aria-label="下一条回放"><i data-icon="right"></i></button>
+          </div>
+        </section>
+        <div id="alert" hidden></div>
+        <div class="layout">
+          <section id="player" class="card">
+            <div id="stage">
+              <video id="video" muted playsinline preload="auto"></video>
+              <div id="snapshot" hidden><img alt="外部相机快照" /><img alt="腕部相机快照" /></div>
+              <span class="camera"><i data-icon="camera"></i>外部视角</span>
+              <span class="camera wrist"><i data-icon="camera"></i>腕部视角</span>
+              <span id="videoNotice" hidden></span>
+            </div>
+            <div class="controls">
+              <button id="play" class="primary" title="播放 / 暂停 (空格)" aria-label="播放或暂停"></button>
+              <button id="back" title="上一轮 (←)" aria-label="上一轮"><i data-icon="back"></i></button>
+              <button id="next" title="下一轮 (→)" aria-label="下一轮"><i data-icon="next"></i></button>
+              <button id="restart" title="重新播放" aria-label="重新播放"><i data-icon="restart"></i></button>
+              <span class="clock mono"><b id="now"></b> / <span id="total"></span></span>
+              <span class="space"></span>
+              <select id="speed" aria-label="播放倍速">
+                <option value=".5">0.5×</option>
+                <option value="1">1×</option>
+                <option value="2" selected>2×</option>
+                <option value="4">4×</option>
+              </select>
+              <button id="expand" title="全屏 (F)" aria-label="全屏"><i data-icon="expand"></i></button>
+            </div>
+            <div id="timeline"></div>
+            <div id="shortRecording" hidden></div>
+            <div id="noVideo" hidden></div>
+          </section>
+          <aside class="card" id="trace">
+            <div class="bar">
+              <i data-icon="flow"></i>
+              <h2>执行过程</h2>
+              <span class="space"></span>
+              <button id="follow" class="subtle" title="自动跟随当前事件"><i data-icon="focus"></i>跟随</button>
+              <select id="turn" aria-label="跳转到指定轮次"></select>
+            </div>
+            <div id="steps"></div>
+          </aside>
+          <section id="analysis" class="card">
+            <nav id="tabs">
+              <button data-tab="eef"><i data-icon="cube"></i>EEF 轨迹</button>
+              <button data-tab="history"><i data-icon="list"></i>执行记录</button>
+              <button data-tab="metrics"><i data-icon="chart"></i>性能统计</button>
+              <button data-tab="logs"><i data-icon="terminal"></i>完整日志</button>
+            </nav>
+            <div id="eef">
+              <div id="emptyEEF" hidden>此记录没有末端位姿采样</div>
+              <div id="telemetry">
+                <div id="values"></div>
+                <div class="plots">
+                  <div>
+                    <div class="plothead">
+                      末端轨迹<span class="space"></span><small>拖动旋转</small
+                      ><button id="reset3d" title="重置视角" aria-label="重置视角">
+                        <i data-icon="restart"></i>
+                      </button>
+                    </div>
+                    <canvas id="scene" aria-label="三维末端轨迹"></canvas>
+                  </div>
+                  <div>
+                    <div class="plothead">位置与夹爪宽度 <small>mm</small></div>
+                    <div id="chart"></div>
+                  </div>
+                </div>
+                <div class="legend">
+                  <span>● 实测位置</span><span>◇ 目标位置</span><span>┄ 采样点连线</span><span>● 最近采样</span>
+                </div>
+                <div id="pose"></div>
+                <div id="motion"></div>
+              </div>
+            </div>
+            <div id="history" hidden></div>
+            <div id="metrics" hidden></div>
+            <div id="logs" hidden></div>
+          </section>
+        </div>
+      </div>
+    </main>
+    <dialog id="gallery">
+      <div class="bar">
+        <i data-icon="grid"></i>
+        <h2>回放库</h2>
+        <span id="matches"></span><span class="space"></span
+        ><button data-close aria-label="关闭"><i data-icon="x"></i></button>
+      </div>
+      <div class="catalog">
+        <div class="row search">
+          <input id="query" type="search" placeholder="搜索任务指令、名称或 Episode ID" aria-label="搜索回放" />
+          <select id="sort" aria-label="排序">
+            <option value="asc">时间正序</option>
+            <option value="desc">时间倒序</option>
+          </select>
+          <button id="view" title="切换卡片或列表" aria-label="切换卡片或列表"></button>
+        </div>
+        <div id="facets"></div>
+        <div class="row">
+          <button id="clear" class="link">重置筛选</button><span class="space"></span
+          ><span class="muted" id="selection"></span>
+        </div>
+      </div>
+      <div id="results"></div>
+    </dialog>
+    <dialog id="lightbox">
+      <button data-close aria-label="关闭"><i data-icon="x"></i></button><img alt="放大观测图" />
+      <p></p>
+    </dialog>
+    <dialog id="help">
+      <div class="bar">
+        <h2>键盘快捷键</h2>
+        <span class="space"></span><button data-close aria-label="关闭"><i data-icon="x"></i></button>
+      </div>
+      <p>播放或暂停 <kbd>空格</kbd></p>
+      <p>上一轮 / 下一轮 <kbd>← &nbsp; →</kbd></p>
+      <p>后退 / 前进 5 秒 <kbd>Shift + ← / →</kbd></p>
+      <p>全屏播放 <kbd>F</kbd></p>
+      <p>打开回放库 <kbd>G</kbd></p>
+    </dialog>
+  </body>
+</html>
